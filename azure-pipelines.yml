@@ -28,3 +28,11 @@ steps:
   inputs:
     targetPath: '$(Build.ArtifactStagingDirectory)/api'
     artifact: 'aksharamane-api'
+
+- task: AzureWebApp@1
+  displayName: 'Deploy API to Azure App Service'
+  inputs:
+    azureSubscription: 'AksharaMane-Azure'
+    appType: 'webAppLinux'
+    appName: 'aksharamane-api-2026'
+    package: '$(Build.ArtifactStagingDirectory)/api'
