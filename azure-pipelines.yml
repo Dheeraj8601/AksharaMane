@@ -47,6 +47,14 @@ steps:
   displayName: 'Build frontend'
   workingDirectory: 'AksharaMane-Frontend'
 
+
+- task: AzureStaticWebApp@0
+  displayName: 'Deploy frontend to Azure Static Web App'
+  inputs:
+    azure_static_web_apps_api_token: '$(SWA_DEPLOYMENT_TOKEN)'
+    app_location: 'AksharaMane-Frontend/dist'
+    skip_app_build: true
+
 - task: AzureWebApp@1
   displayName: 'Deploy API to Azure App Service'
   inputs:
