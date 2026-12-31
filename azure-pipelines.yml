@@ -19,3 +19,12 @@ steps:
 
 - script: dotnet test AksharaMane-Backend/AksharaMane.sln --configuration Release --no-build
   displayName: 'Run xUnit tests'
+
+- script: dotnet publish AksharaMane-Backend/src/AksharaMane.API/AksharaMane.API.csproj --configuration Release --no-build --no-restore --output $(Build.ArtifactStagingDirectory)/api
+  displayName: 'Publish API'
+
+- task: PublishPipelineArtifact@1
+  displayName: 'Publish API artifact'
+  inputs:
+    targetPath: '$(Build.ArtifactStagingDirectory)/api'
+    artifact: 'aksharamane-api'
