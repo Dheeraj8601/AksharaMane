@@ -1,0 +1,21 @@
+trigger:
+- main
+
+pool:
+  vmImage: 'ubuntu-latest'
+
+steps:
+- task: UseDotNet@2
+  displayName: 'Install .NET 9 SDK'
+  inputs:
+    packageType: 'sdk'
+    version: '9.x'
+
+- script: dotnet restore AksharaMane.sln
+  displayName: 'Restore NuGet packages'
+
+- script: dotnet build AksharaMane.sln --configuration Release --no-restore
+  displayName: 'Build solution'
+
+- script: dotnet test tests/AksharaMane.Tests/AksharaMane.Tests.csproj --configuration Release --no-build
+  displayName: 'Run xUnit tests'
