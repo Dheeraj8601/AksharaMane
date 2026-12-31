@@ -12,12 +12,21 @@ using Microsoft.OpenApi.Models;
 using System.Text;
 using System.Threading.RateLimiting;
 
-
 var builder = WebApplication.CreateBuilder(args);
+
+// ------------------------------------------------------------
+// Controllers
+// ------------------------------------------------------------
 
 builder.Services.AddControllers();
 
+
+// ------------------------------------------------------------
+// Swagger
+// ------------------------------------------------------------
+
 builder.Services.AddEndpointsApiExplorer();
+
 builder.Services.AddSwaggerGen(options =>
 {
     options.SwaggerDoc(
@@ -37,8 +46,7 @@ builder.Services.AddSwaggerGen(options =>
             Scheme = "bearer",
             BearerFormat = "JWT",
             In = ParameterLocation.Header,
-            Description =
-                "Enter your JWT access token."
+            Description = "Enter your JWT access token."
         });
 
     options.AddSecurityRequirement(
@@ -50,8 +58,7 @@ builder.Services.AddSwaggerGen(options =>
                     Reference =
                         new OpenApiReference
                         {
-                            Type =
-                                ReferenceType.SecurityScheme,
+                            Type = ReferenceType.SecurityScheme,
                             Id = "Bearer"
                         }
                 },
@@ -60,9 +67,37 @@ builder.Services.AddSwaggerGen(options =>
         });
 });
 
+
+// ------------------------------------------------------------
+// Application / Infrastructure / Persistence
+// ------------------------------------------------------------
+
 builder.Services.AddApplication();
-builder.Services.AddInfrastructure(builder.Configuration);
-builder.Services.AddPersistence(builder.Configuration);
+
+builder.Services.AddInfrastructure(
+    builder.Configuration);
+
+builder.Services.AddPersistence(
+    builder.Configuration);
+
+
+// ------------------------------------------------------------
+// CORS
+// ------------------------------------------------------------
+
+var frontendUrl =
+    builder.Configuration["Frontend:Url"];
+
+var corsOrigins = new List<string>
+{
+    "http://localhost:5173",
+    "https://localhost:5173"
+};
+
+if (!string.IsNullOrWhiteSpace(frontendUrl))
+{
+    corsOrigins.Add(frontendUrl);
+}
 
 builder.Services.AddCors(options =>
 {
@@ -71,17 +106,21 @@ builder.Services.AddCors(options =>
         policy =>
         {
             policy
-                .WithOrigins(
-                    "http://localhost:5173",
-                    "https://localhost:5173")
+                .WithOrigins(corsOrigins.ToArray())
                 .AllowAnyHeader()
                 .AllowAnyMethod();
         });
 });
 
-var jwtSettings = builder.Configuration
-    .GetSection(JwtSettings.SectionName)
-    .Get<JwtSettings>()
+
+// ------------------------------------------------------------
+// JWT Authentication
+// ------------------------------------------------------------
+
+var jwtSettings =
+    builder.Configuration
+        .GetSection(JwtSettings.SectionName)
+        .Get<JwtSettings>()
     ?? throw new InvalidOperationException(
         "JWT configuration is missing.");
 
@@ -89,6 +128,18 @@ if (string.IsNullOrWhiteSpace(jwtSettings.Key))
 {
     throw new InvalidOperationException(
         "JWT key is missing.");
+}
+
+if (string.IsNullOrWhiteSpace(jwtSettings.Issuer))
+{
+    throw new InvalidOperationException(
+        "JWT issuer is missing.");
+}
+
+if (string.IsNullOrWhiteSpace(jwtSettings.Audience))
+{
+    throw new InvalidOperationException(
+        "JWT audience is missing.");
 }
 
 builder.Services
@@ -124,6 +175,11 @@ builder.Services
 
 builder.Services.AddAuthorization();
 
+
+// ------------------------------------------------------------
+// API Validation
+// ------------------------------------------------------------
+
 builder.Services.Configure<ApiBehaviorOptions>(
     options =>
     {
@@ -131,7 +187,8 @@ builder.Services.Configure<ApiBehaviorOptions>(
             context =>
             {
                 var errors = context.ModelState
-                    .Where(x => x.Value?.Errors.Count > 0)
+                    .Where(x =>
+                        x.Value?.Errors.Count > 0)
                     .ToDictionary(
                         x => x.Key,
                         x => x.Value!.Errors
@@ -147,10 +204,13 @@ builder.Services.Configure<ApiBehaviorOptions>(
                     {
                         Status =
                             StatusCodes.Status400BadRequest,
+
                         Title =
                             "Validation failed",
+
                         Detail =
                             "One or more request fields are invalid.",
+
                         Instance =
                             context.HttpContext.Request.Path
                     };
@@ -162,6 +222,11 @@ builder.Services.Configure<ApiBehaviorOptions>(
                     response);
             };
     });
+
+
+// ------------------------------------------------------------
+// Rate Limiting
+// ------------------------------------------------------------
 
 builder.Services.AddRateLimiter(
     options =>
@@ -177,49 +242,120 @@ builder.Services.AddRateLimiter(
                         partitionKey:
                             httpContext.Connection
                                 .RemoteIpAddress?
-                                .ToString() ?? "unknown",
+                                .ToString()
+                            ?? "unknown",
 
                         factory: _ =>
                             new FixedWindowRateLimiterOptions
                             {
                                 PermitLimit = 10,
+
                                 Window =
                                     TimeSpan.FromMinutes(1),
+
                                 QueueLimit = 0,
+
                                 AutoReplenishment = true
                             }));
     });
 
-builder.Services.AddHealthChecks()
+
+// ------------------------------------------------------------
+// Health Checks
+// ------------------------------------------------------------
+
+builder.Services
+    .AddHealthChecks()
     .AddDbContextCheck<AksharaManeDbContext>();
+
+
+// ------------------------------------------------------------
+// Build Application
+// ------------------------------------------------------------
 
 var app = builder.Build();
 
-if (app.Environment.IsDevelopment())
-{
-    app.UseSwagger();
-    app.UseSwaggerUI();
-}
+
+// ------------------------------------------------------------
+// Swagger
+// ------------------------------------------------------------
+
+// Enabled in Azure as well as local development.
+// This allows us to verify the deployed API.
+
+app.UseSwagger();
+
+app.UseSwaggerUI();
+
+
+// ------------------------------------------------------------
+// Health Check
+// ------------------------------------------------------------
 
 app.MapHealthChecks("/health");
 
+
+// ------------------------------------------------------------
+// Global Exception Handling
+// ------------------------------------------------------------
+
 app.UseGlobalExceptionHandling();
+
+
+// ------------------------------------------------------------
+// HTTPS
+// ------------------------------------------------------------
 
 app.UseHttpsRedirection();
 
+
+// ------------------------------------------------------------
+// Static Files
+// ------------------------------------------------------------
+
 app.UseStaticFiles();
 
+
+// ------------------------------------------------------------
+// CORS
+// ------------------------------------------------------------
+
 app.UseCors("FrontendPolicy");
+
+
+// ------------------------------------------------------------
+// Authentication / Authorization
+// ------------------------------------------------------------
 
 app.UseAuthentication();
 
 app.UseAuthorization();
 
+
+// ------------------------------------------------------------
+// Rate Limiting
+// ------------------------------------------------------------
+
 app.UseRateLimiter();
+
+
+// ------------------------------------------------------------
+// Controllers
+// ------------------------------------------------------------
 
 app.MapControllers();
 
+
+// ------------------------------------------------------------
+// Seed Admin User
+// ------------------------------------------------------------
+
 await AdminUserSeeder.SeedAsync(
     app.Services);
+
+
+// ------------------------------------------------------------
+// Run
+// ------------------------------------------------------------
 
 app.Run();
