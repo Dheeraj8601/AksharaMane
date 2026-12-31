@@ -11,11 +11,11 @@ steps:
     packageType: 'sdk'
     version: '9.x'
 
-- script: dotnet restore AksharaMane.sln
+- script: dotnet restore AksharaMane-Backend/AksharaMane.sln
   displayName: 'Restore NuGet packages'
 
-- script: dotnet build AksharaMane.sln --configuration Release --no-restore
+- script: dotnet build AksharaMane-Backend/AksharaMane.sln --configuration Release --no-restore
   displayName: 'Build solution'
 
-- script: dotnet test tests/AksharaMane.Tests/AksharaMane.Tests.csproj --configuration Release --no-build
+- script: dotnet test AksharaMane-Backend/AksharaMane.sln --configuration Release --no-build
   displayName: 'Run xUnit tests'
