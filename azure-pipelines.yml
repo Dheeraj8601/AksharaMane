@@ -29,6 +29,24 @@ steps:
     targetPath: '$(Build.ArtifactStagingDirectory)/api'
     artifact: 'aksharamane-api'
 
+# Frontend CI
+- task: NodeTool@0
+  displayName: 'Install Node.js 20'
+  inputs:
+    versionSpec: '20.x'
+
+- script: npm ci
+  displayName: 'Install frontend dependencies'
+  workingDirectory: 'AksharaMane-Frontend'
+
+- script: npm run lint
+  displayName: 'Lint frontend'
+  workingDirectory: 'AksharaMane-Frontend'
+
+- script: npm run build
+  displayName: 'Build frontend'
+  workingDirectory: 'AksharaMane-Frontend'
+
 - task: AzureWebApp@1
   displayName: 'Deploy API to Azure App Service'
   inputs:
