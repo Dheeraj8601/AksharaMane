@@ -46,6 +46,9 @@ steps:
 - script: npm run build
   displayName: 'Build frontend'
   workingDirectory: 'AksharaMane-Frontend'
+  env:
+    VITE_API_BASE_URL: $(VITE_API_BASE_URL)
+    VITE_FILE_BASE_URL: $(VITE_FILE_BASE_URL)
 
 
 - task: AzureStaticWebApp@0
