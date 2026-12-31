@@ -1,5 +1,6 @@
 ﻿using AksharaMane.Application.Common.Models;
 using AksharaMane.Application.Interfaces.Services;
+using MailKit;
 using MailKit.Security;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
