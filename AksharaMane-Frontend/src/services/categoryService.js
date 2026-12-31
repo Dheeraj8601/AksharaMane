@@ -107,27 +107,27 @@ export async function deleteCategory(id) {
   );
 }
 
-function createCategoryFormData(payload) {
-  const formData = new FormData();
+// function createCategoryFormData(payload) {
+//   const formData = new FormData();
 
-  formData.append(
-    "CategoryName",
-    payload.name || payload.categoryName || ""
-  );
+//   formData.append(
+//     "CategoryName",
+//     payload.name || payload.categoryName || ""
+//   );
 
-  formData.append(
-    "Description",
-    payload.description || ""
-  );
+//   formData.append(
+//     "Description",
+//     payload.description || ""
+//   );
 
-  formData.append(
-    "IsActive",
-    String(payload.isActive ?? true)
-  );
+//   formData.append(
+//     "IsActive",
+//     String(payload.isActive ?? true)
+//   );
 
-  if (payload.image instanceof File) {
-    formData.append("Image", payload.image);
-  }
+//   if (payload.image instanceof File) {
+//     formData.append("Image", payload.image);
+//   }
 
-  return formData;
-}
+//   return formData;
+// }
